@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book an appointment · KM Beauty Co</title>
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700\&family=Jost:wght@300;400;500;600\&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+<a href="/" aria-label="KM Beauty Co home"><img src="/logo.png" alt="KM Beauty Co"></a>
+<nav><a href="/policies">Policies</a><a href="/">← Back to site</a></nav>
+</header>
+<main class="wrap">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h1 class="h1">Book your appointment</h1>
+<p class="muted" id="stepLabel">Step 1 of 6 · Your details</p>
+</div>
+<ol class="bar" aria-label="Progress"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+
+<section class="card">
+<div data-step="1" style="display:flex;flex-direction:column;gap:18px">
+<h2 class="h2">Your details</h2>
+<label class="field">Full name<input class="input" id="name" autocomplete="name" placeholder="e.g. Chanda Mwila"></label>
+<label class="field">WhatsApp number<input class="input" id="phone" type="tel" autocomplete="tel" placeholder="e.g. 097 123 4567"></label>
+<label class="field">Email<input class="input" id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+</div>
+
+<div data-step="2" hidden style="display:flex;flex-direction:column;gap:18px">
+<h2 class="h2">Date &amp; start time</h2>
+<label class="field">Date<input class="input" id="date" type="date" style="max-width:260px"></label>
+<p class="muted" style="font-size:14px">Open 03:00 – 20:00. Our two artists can each do one client at a time.</p>
+<div class="grid" id="slots"></div>
+<p class="ok" id="timeMsg" hidden></p>
+</div>
+
+<div data-step="3" hidden style="display:flex;flex-direction:column;gap:18px">
+<h2 class="h2">Where should we do your makeup?</h2>
+<div class="choice">
+<button type="button" class="opt" data-mode="studio" aria-pressed="false"><b>Studio</b><span>House 14, Malindi Street, opposite Selena Trust School. No transport fee.</span></button>
+<button type="button" class="opt" data-mode="house" aria-pressed="false"><b>House call</b><span>We come to you. Higher booking fee, plus transport by distance.</span></button>
+</div>
+<div id="houseBox" hidden style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:15px;font-weight:500" id="mapHint">Tap the map where we should come to</p>
+<div id="map" hidden></div>
+<button type="button" class="pill" id="locBtn" style="align-self:flex-start">Use my current location</button>
+<div class="note" id="distBox" hidden></div>
+<ul class="muted" style="margin:0;padding-left:18px;font-size:14px;line-height:1.7"><li>Up to 5 km: K150</li><li>5 – 10 km: K300</li><li>10 – 15 km: K450</li><li>Over 15 km: from K550, confirmed on WhatsApp</li></ul>
+</div>
+</div>
+
+<div data-step="4" hidden style="display:flex;flex-direction:column;gap:18px">
+<h2 class="h2">Who are we making up?</h2>
+<p class="muted" id="svcIntro"></p>
+<div id="svcList" style="display:flex;flex-direction:column;gap:10px"></div>
+<div id="fitBox" hidden></div>
+<button type="button" class="pill" id="suggestBtn" hidden style="align-self:flex-start"></button>
+</div>
+
+<div data-step="5" hidden style="display:flex;flex-direction:column;gap:18px">
+<h2 class="h2">Booking summary</h2>
+<div id="sumInfo" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 24px;font-size:15px"></div>
+<div id="sumLines" style="border-top:1.5px solid #E6D0C4;padding-top:14px;display:flex;flex-direction:column;gap:10px"></div>
+<div class="note" id="sumPay" style="display:flex;flex-direction:column;gap:8px"></div>
+<label class="agree"><input type="checkbox" id="agree"><span>I've read and agree to the <a href="/policies" target="_blank">booking policies</a>, including the non-refundable booking fee.</span></label>
+</div>
+
+<div data-step="6" hidden style="display:flex;flex-direction:column;gap:18px">
+<h2 class="h2">Pay with mobile money</h2>
+<p style="font-size:16px">Amount: <strong id="payAmount"></strong></p>
+<p class="muted" style="font-size:14px" id="holdNote"></p>
+<div class="choice" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))" role="group" aria-label="Mobile money provider">
+<button type="button" class="opt on" data-prov="MTN MoMo" aria-pressed="true"><b>MTN MoMo</b></button>
+<button type="button" class="opt" data-prov="Airtel Money" aria-pressed="false"><b>Airtel Money</b></button>
+<button type="button" class="opt" data-prov="Zamtel Kwacha" aria-pressed="false"><b>Zamtel Kwacha</b></button>
+</div>
+<label class="field">Mobile money number<input class="input" id="payNum" type="tel" style="max-width:300px"></label>
+<p id="paying" hidden aria-live="polite" style="font-size:15px;color:#3A2438">Check your phone and approve the payment prompt…</p>
+</div>
+
+<div data-step="7" hidden style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
+<h2 class="h2" id="doneTitle"></h2>
+<p style="font-size:16px;line-height:1.6" id="doneText"></p>
+<p class="muted">Your receipt and the policies for your services (PDF) are on their way to your WhatsApp and email.</p>
+<a class="btn" href="/">Back to KM Beauty Co</a>
+</div>
+
+<p class="err" id="err" hidden role="alert"></p>
+<div class="nav" id="nav">
+<button type="button" class="btn ghost" id="back" hidden>Back</button><span></span>
+<button type="button" class="btn" id="next">Continue</button>
+</div>
+</section>
+</main>
+<script src="/book.js"></script>
+</body>
+</html>

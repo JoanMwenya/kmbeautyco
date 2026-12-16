@@ -1,0 +1,20 @@
+{
+  "name": "km-beauty-co",
+  "version": "1.0.0",
+  "description": "KM Beauty Co website and booking system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "db:setup": "node db/setup.js",
+    "backup": "node db/backup.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1"
+  },
+  "private": true
+}

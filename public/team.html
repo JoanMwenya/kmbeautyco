@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Team · KM Beauty Co</title>
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700\&family=Jost:wght@300;400;500;600\&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+<a href="/" aria-label="KM Beauty Co home"><img src="/logo.png" alt="KM Beauty Co"></a>
+<nav><button type="button" class="pill" id="logout" hidden>Log out</button></nav>
+</header>
+<main class="wrap">
+<h1 class="h1">Team availability</h1>
+
+<section class="card" id="login">
+<label class="field">Team password<input class="input" id="pw" type="password" autocomplete="current-password" style="max-width:300px"></label>
+<button type="button" class="btn" id="loginBtn" style="align-self:flex-start">Log in</button>
+<p class="err" id="loginErr" hidden></p>
+</section>
+
+<div id="panel" hidden style="display:flex;flex-direction:column;gap:20px">
+<p class="muted">Tap an hour to mark yourself off or available. Clients can only book hours when an artist is free. Booked hours can't be changed here.</p>
+<label class="field">Date<input class="input" id="date" type="date" style="max-width:260px"></label>
+<div style="display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#574553">
+<span><span class="slot" style="display:inline-block;min-height:0;width:12px;height:12px;padding:0;vertical-align:middle"></span> Available</span>
+<span><span class="slot off" style="display:inline-block;min-height:0;width:12px;height:12px;padding:0;vertical-align:middle"></span> Off</span>
+<span><span class="slot booked" style="display:inline-block;min-height:0;width:12px;height:12px;padding:0;vertical-align:middle"></span> Booked</span>
+</div>
+<div id="artists" style="display:flex;flex-direction:column;gap:16px"></div>
+<section class="card"><h2 class="h2">Bookings this day</h2><div id="bookings"></div></section>
+<p class="err" id="err" hidden role="alert"></p>
+</div>
+</main>
+<script src="/team.js"></script>
+</body>
+</html>
