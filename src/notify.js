@@ -83,7 +83,7 @@ async function sendConfirmation(b, lines) {
     `Services: ${services}`,
     `Paid: K${b.pay_now} via ${b.provider}. Balance on the day: K${b.makeup_total - b.deposit_total}`,
     `Reference: ${b.ref}`,
-    'The policies for your booking are attached. Questions? WhatsApp us on 076 948 1325.',
+    'The policies for your booking are attached. Questions? WhatsApp us on 076 948 1325 or email kmbeautyco7@gmail.com.',
   ].join('\n');
   await deliver({ phone: b.phone, emailTo: b.email, subject: `Booking confirmed - ${b.ref}`, text, files,
     template: process.env.WHATSAPP_TEMPLATE_BOOKING || 'booking_confirmed',
@@ -92,7 +92,7 @@ async function sendConfirmation(b, lines) {
 }
 
 async function sendPolicies(phone, emailTo) {
-  const text = 'Hi! Here are the KM Beauty Co booking policies (PDF attached). Questions? WhatsApp us on 076 948 1325.';
+  const text = 'Hi! Here are the KM Beauty Co booking policies (PDF attached). Questions? WhatsApp us on 076 948 1325 or email kmbeautyco7@gmail.com.';
   await deliver({ phone: phone || null, emailTo, subject: 'KM Beauty Co booking policies', text, files: [POLICY_FILES.all],
     template: process.env.WHATSAPP_TEMPLATE_POLICIES || 'booking_policies', params: [], whatsappPdf: POLICY_FILES.all });
 }

@@ -16,6 +16,8 @@ function showPanel() { $('login').hidden = true; $('panel').hidden = false; $('l
 
 async function load() {
   $('err').hidden = true;
+  $('subDownload').href = '/api/team/subscribers.csv?token=' + encodeURIComponent(token);
+  api('/api/team/subscribers/count').then((r) => { $('subCount').textContent = `${r.count} client${r.count === 1 ? '' : 's'} said yes to emails when booking.`; }).catch(() => {});
   try { data = await api('/api/team/day?date=' + $('date').value); render(); }
   catch (e) { $('err').textContent = e.message; $('err').hidden = false; }
 }

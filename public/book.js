@@ -188,7 +188,7 @@ $('next').addEventListener('click', async () => {
       if (!$('agree').checked) return showErr('Please tick the box to agree to the booking policies.');
       $('next').disabled = true;
       const r = await api('/api/bookings', { name: $('name').value, phone: $('phone').value, email: $('email').value, date: $('date').value,
-        start: S.time, mode: S.mode, lat: S.lat, lng: S.lng, counts: S.counts, agreed: true });
+        start: S.time, mode: S.mode, lat: S.lat, lng: S.lng, counts: S.counts, agreed: true, marketing: $('marketing').checked });
       S.ref = r.ref; $('payAmount').textContent = K(r.payNow);
       $('holdNote').textContent = `Your time is held for ${r.holdMinutes} minutes while you pay.`;
       if (!$('payNum').value) $('payNum').value = $('phone').value;

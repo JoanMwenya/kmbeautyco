@@ -122,7 +122,12 @@ The link **changes every time** you restart it, and Cloudflare says quick tunnel
 3. Once Meta approves them, fill in `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_ID`. `PUBLIC_URL` must be set too, because WhatsApp downloads the PDFs from your site.
 
 **Email receipts**
-Sign up with an email sending service (Brevo, for example, has a free plan) and copy its SMTP details into `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM`.
+Receipts can be sent from kmbeautyco7@gmail.com:
+1. In that Google account, go to **Security** and turn on **2-Step Verification**.
+2. Search the account settings for **App passwords**, create one called `KM Beauty site`, and copy the 16-letter password.
+3. In `.env`, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER=kmbeautyco7@gmail.com`, `SMTP_PASS=` the app password (no spaces), and `MAIL_FROM="KM Beauty Co <kmbeautyco7@gmail.com>"`. Then restart the site.
+
+Gmail is fine to start with. If you send a lot of email later, switch to an email sending service such as Brevo.
 
 **Real mobile money**
 Sign up with a payment provider that supports MTN MoMo, Airtel Money and Zamtel Kwacha in Zambia, and get a merchant account. Then the provider's API gets connected in `src/payments.js`, where the comments say what goes where. Keep `PAYMENT_MODE=mock` until then.

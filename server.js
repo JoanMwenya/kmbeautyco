@@ -116,10 +116,11 @@ app.post('/api/bookings', wrap(async (req, res) => {
     if (!q.ok) { await client.query('ROLLBACK'); throw bad(q.reason === 'empty' ? 'Add at least one person.' : 'Sorry, that time was just taken. Please pick another time.'); }
     const ref = 'KMB-' + crypto.randomInt(100000, 999999);
     const ins = await client.query(
-      `INSERT INTO bookings (ref, name, phone, email, day, start_min, mode, lat, lng, distance_km, transport_fee, makeup_total, deposit_total, pay_now)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+      `INSERT INTO bookings (ref, name, phone, email, day, start_min, mode, lat, lng, distance_km, transport_fee, makeup_total, deposit_total, pay_now,
+                             marketing_opt_in, marketing_opt_in_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, CASE WHEN $15 THEN now() END) RETURNING id`,
       [ref, name, phone, email, q.day, q.start, q.mode, q.mode === 'house' ? Number(b.lat) : null, q.mode === 'house' ? Number(b.lng) : null,
-        q.mode === 'house' ? q.distanceKm : null, q.transportFee, q.makeupTotal, q.depositTotal, q.payNow]);
+        q.mode === 'house' ? q.distanceKm : null, q.transportFee, q.makeupTotal, q.depositTotal, q.payNow, b.marketing === true]);
     for (const r of q.schedule) {
       await client.query('INSERT INTO booking_items (booking_id, service, artist_id, day, start_min, end_min) VALUES ($1,$2,$3,$4,$5,$6)',
         [ins.rows[0].id, r.service, r.artistId, q.day, r.start, r.end]);
@@ -219,6 +220,34 @@ app.get('/api/team/day', team, wrap(async (req, res) => {
     }) })),
     bookings: bookings.rows.map((r) => ({ ...r, label: R.SERVICES[r.service].label, time: `${R.hm(r.start_min)}–${R.hm(r.end_min)}` })),
   });
+}));
+
+// Email list: everyone who ticked the marketing box on a paid booking. Latest choice per email wins.
+app.get('/api/team/subscribers.csv', wrap(async (req, res) => {
+  const t = String(req.query.token || '');
+  if (!process.env.TEAM_PASSWORD || t.length !== 64 || !crypto.timingSafeEqual(Buffer.from(t), Buffer.from(teamToken()))) return res.sendStatus(401);
+  const { rows } = await pool.query(
+    `SELECT DISTINCT ON (lower(email)) lower(email) AS email, name, phone, marketing_opt_in, marketing_opt_in_at, created_at
+     FROM bookings WHERE status = 'paid' ORDER BY lower(email), created_at DESC`);
+  const cell = (v) => {
+    let s = v == null ? '' : String(v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s; // stop spreadsheet formulas
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const lines = [['email', 'name', 'whatsapp', 'opted_in_at'].join(',')];
+  for (const r of rows.filter((x) => x.marketing_opt_in)) {
+    lines.push([r.email, r.name, r.phone, r.marketing_opt_in_at && r.marketing_opt_in_at.toISOString()].map(cell).join(','));
+  }
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', 'attachment; filename="km-beauty-co-email-list.csv"');
+  res.send(lines.join('\r\n') + '\r\n');
+}));
+
+app.get('/api/team/subscribers/count', team, wrap(async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT count(*)::int AS n FROM (SELECT DISTINCT ON (lower(email)) marketing_opt_in FROM bookings
+     WHERE status = 'paid' ORDER BY lower(email), created_at DESC) x WHERE marketing_opt_in`);
+  res.json({ count: rows[0].n });
 }));
 
 app.put('/api/team/off', team, wrap(async (req, res) => {

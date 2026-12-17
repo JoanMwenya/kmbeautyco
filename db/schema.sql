@@ -49,3 +49,7 @@ CREATE TABLE IF NOT EXISTS booking_items (
 );
 CREATE INDEX IF NOT EXISTS booking_items_day_idx ON booking_items (day);
 CREATE INDEX IF NOT EXISTS bookings_day_idx ON bookings (day);
+
+-- Email marketing consent (added later; safe to run again)
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS marketing_opt_in BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS marketing_opt_in_at TIMESTAMPTZ;
