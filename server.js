@@ -7,8 +7,10 @@ const R = require('./src/rules');
 const { distanceKm } = require('./src/distance');
 const { requestPayment } = require('./src/payments');
 const notify = require('./src/notify');
+const reminders = require('./src/reminders');
 
 const app = express();
+app.set('trust proxy', 'loopback'); // Cloudflare Tunnel connects from this computer
 app.use(express.json({ limit: '50kb' }));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
@@ -151,6 +153,7 @@ async function markPaid(ref, providerRef) {
   b.dateLabel = new Date(b.day + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   b.timeLabel = R.hm(b.start_min); b.finishLabel = R.hm(fin);
   await notify.sendConfirmation(b, lines.map((l) => ({ ...l, policy: R.SERVICES[l.service].policy })));
+  await reminders.notifyNewBooking(b).catch((e) => console.error('Artist notification failed:', e.message));
 }
 
 app.post('/api/bookings/:ref/pay', wrap(async (req, res) => {
@@ -190,82 +193,14 @@ app.post('/api/policies/send', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ----- Team area (password in .env) -----
-const teamToken = () => crypto.createHmac('sha256', process.env.TEAM_PASSWORD || '').update('km-team').digest('hex');
-function team(req, res, next) {
-  if (!process.env.TEAM_PASSWORD) return res.status(500).json({ error: 'Set TEAM_PASSWORD in .env first.' });
-  const t = req.get('x-team-token') || '';
-  if (t.length !== 64 || !crypto.timingSafeEqual(Buffer.from(t), Buffer.from(teamToken()))) return res.status(401).json({ error: 'Please log in.' });
-  next();
-}
-
-app.post('/api/team/login', (req, res) => {
-  if (!process.env.TEAM_PASSWORD) return res.status(500).json({ error: 'Set TEAM_PASSWORD in .env first.' });
-  const a = Buffer.from(String(req.body.password || '')); const b = Buffer.from(process.env.TEAM_PASSWORD);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Wrong password.' });
-  res.json({ token: teamToken() });
-});
-
-app.get('/api/team/day', team, wrap(async (req, res) => {
-  const day = req.query.date; if (!DATE_RE.test(day || '')) throw bad('Pick a valid date.');
-  const { list, busy } = await busyFor(day);
-  const bookings = await pool.query(
-    `SELECT b.ref, b.name, b.phone, b.mode, b.status, b.pay_now, b.distance_km, i.service, i.start_min, i.end_min, a.name AS artist
-     FROM bookings b JOIN booking_items i ON i.booking_id = b.id JOIN artists a ON a.id = i.artist_id
-     WHERE b.day = $1 AND b.status IN ('paid', 'pending') ORDER BY i.start_min`, [day]);
-  res.json({
-    artists: list.map((a) => ({ id: a.id, name: a.name, hours: Array.from({ length: 17 }, (_, i) => {
-      const h = i + 3; const blocks = busy[a.id].filter((b) => !(h * 60 >= b.end || h * 60 + 60 <= b.start));
-      return { hour: h, label: R.hm(h * 60), state: blocks.some((b) => b.kind === 'booked') ? 'booked' : blocks.length ? 'off' : 'free' };
-    }) })),
-    bookings: bookings.rows.map((r) => ({ ...r, label: R.SERVICES[r.service].label, time: `${R.hm(r.start_min)}–${R.hm(r.end_min)}` })),
-  });
-}));
-
-// Email list: everyone who ticked the marketing box on a paid booking. Latest choice per email wins.
-app.get('/api/team/subscribers.csv', wrap(async (req, res) => {
-  const t = String(req.query.token || '');
-  if (!process.env.TEAM_PASSWORD || t.length !== 64 || !crypto.timingSafeEqual(Buffer.from(t), Buffer.from(teamToken()))) return res.sendStatus(401);
-  const { rows } = await pool.query(
-    `SELECT DISTINCT ON (lower(email)) lower(email) AS email, name, phone, marketing_opt_in, marketing_opt_in_at, created_at
-     FROM bookings WHERE status = 'paid' ORDER BY lower(email), created_at DESC`);
-  const cell = (v) => {
-    let s = v == null ? '' : String(v);
-    if (/^[=+\-@]/.test(s)) s = "'" + s; // stop spreadsheet formulas
-    return '"' + s.replace(/"/g, '""') + '"';
-  };
-  const lines = [['email', 'name', 'whatsapp', 'opted_in_at'].join(',')];
-  for (const r of rows.filter((x) => x.marketing_opt_in)) {
-    lines.push([r.email, r.name, r.phone, r.marketing_opt_in_at && r.marketing_opt_in_at.toISOString()].map(cell).join(','));
-  }
-  res.set('Content-Type', 'text/csv; charset=utf-8');
-  res.set('Content-Disposition', 'attachment; filename="km-beauty-co-email-list.csv"');
-  res.send(lines.join('\r\n') + '\r\n');
-}));
-
-app.get('/api/team/subscribers/count', team, wrap(async (req, res) => {
-  const { rows } = await pool.query(
-    `SELECT count(*)::int AS n FROM (SELECT DISTINCT ON (lower(email)) marketing_opt_in FROM bookings
-     WHERE status = 'paid' ORDER BY lower(email), created_at DESC) x WHERE marketing_opt_in`);
-  res.json({ count: rows[0].n });
-}));
-
-app.put('/api/team/off', team, wrap(async (req, res) => {
-  const { date, artistId, hours } = req.body || {};
-  if (!DATE_RE.test(date || '')) throw bad('Pick a valid date.');
-  const hs = [...new Set((hours || []).map(Number).filter((h) => Number.isInteger(h) && h >= 3 && h <= 19))];
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query('DELETE FROM artist_off WHERE artist_id = $1 AND day = $2', [artistId, date]);
-    for (const h of hs) await client.query('INSERT INTO artist_off (artist_id, day, hour) VALUES ($1,$2,$3)', [artistId, date, h]);
-    await client.query('COMMIT');
-  } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
-  res.json({ ok: true });
-}));
+// ----- Team area: artist logins (see src/team.js) -----
+app.use('/api/team', require('./src/team')({ busyFor, wrap, bad }));
 
 const port = Number(process.env.PORT || 3000);
 if (require.main === module) {
+  // Booking reminders for artists and clients, checked every 5 minutes.
+  const tick = () => reminders.runReminders().catch((e) => console.error('Reminders:', e.message));
+  setTimeout(tick, 10000); setInterval(tick, 5 * 60000);
   // Clear out unpaid bookings that ran past their hold time.
   setInterval(() => {
     pool.query(`UPDATE bookings SET status = 'expired' WHERE status = 'pending' AND created_at < now() - make_interval(mins => $1)`, [HOLD_MINUTES])

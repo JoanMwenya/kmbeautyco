@@ -9,37 +9,95 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700\&family=Jost:wght@300;400;500;600\&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css">
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid #5A3A57;background:#FBF8F5;color:#5A3A57;font-size:15px;font-weight:500}
+.tab.on{background:#5A3A57;color:#F3ECE5}
+.bk{border:1.5px solid #E6D0C4;border-radius:16px;background:#fff;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.bk .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#E3EFE7;color:#1F4D37}
+.tag.wait{background:#F6E1DE;color:#7A2020}
+.dayh{font-family:'Bodoni Moda',serif;font-size:22px;margin-top:8px}
+.linkbtn{background:none;border:none;padding:0;color:#5A3A57;text-decoration:underline;font-size:inherit;font-weight:600;cursor:pointer;text-align:left}
+.row2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+textarea.input{min-height:110px;font:inherit;resize:vertical}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5}
+.check input{width:22px;height:22px;accent-color:#5A3A57;flex:none;margin-top:1px}
+</style>
 </head>
 <body>
 <header class="top">
 <a href="/" aria-label="KM Beauty Co home"><img src="/logo.png" alt="KM Beauty Co"></a>
-<nav><button type="button" class="pill" id="logout" hidden>Log out</button></nav>
+<nav><span id="who" class="muted" hidden></span><button type="button" class="pill" id="logout" hidden>Log out</button></nav>
 </header>
 <main class="wrap">
-<h1 class="h1">Team availability</h1>
 
-<section class="card" id="login">
-<label class="field">Team password<input class="input" id="pw" type="password" autocomplete="current-password" style="max-width:300px"></label>
+<section class="card" id="login" hidden>
+<h1 class="h1" style="font-size:36px">Team login</h1>
+<p class="muted">For KM Beauty Co makeup artists only.</p>
+<label class="field">Email<input class="input" id="email" type="email" autocomplete="username"></label>
+<label class="field">Password<input class="input" id="pw" type="password" autocomplete="current-password"></label>
 <button type="button" class="btn" id="loginBtn" style="align-self:flex-start">Log in</button>
-<p class="err" id="loginErr" hidden></p>
+<p class="err" id="loginErr" hidden role="alert"></p>
 </section>
 
-<div id="panel" hidden style="display:flex;flex-direction:column;gap:20px">
+<div id="app" hidden style="display:flex;flex-direction:column;gap:20px">
+<nav class="tabs" aria-label="Team sections">
+<button type="button" class="tab on" data-tab="bookings">Bookings</button>
+<button type="button" class="tab" data-tab="availability">My availability</button>
+<button type="button" class="tab" data-tab="clients">Clients</button>
+<button type="button" class="tab" data-tab="list">Email list</button>
+<button type="button" class="tab" data-tab="settings">Settings</button>
+</nav>
+<p class="err" id="err" hidden role="alert"></p>
+
+<section data-panel="bookings" style="display:flex;flex-direction:column;gap:14px">
+<div class="row2">
+<button type="button" class="pill" data-scope="upcoming" aria-pressed="true">Upcoming</button>
+<button type="button" class="pill" data-scope="past" aria-pressed="false">Past</button>
+<label class="check" style="margin-left:6px"><input type="checkbox" id="mine"><span>Only my clients</span></label>
+</div>
+<div id="bookings" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<section data-panel="availability" hidden style="display:flex;flex-direction:column;gap:16px">
 <p class="muted">Tap an hour to mark yourself off or available. Clients can only book hours when an artist is free. Booked hours can't be changed here.</p>
 <label class="field">Date<input class="input" id="date" type="date" style="max-width:260px"></label>
-<div style="display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#574553">
-<span><span class="slot" style="display:inline-block;min-height:0;width:12px;height:12px;padding:0;vertical-align:middle"></span> Available</span>
-<span><span class="slot off" style="display:inline-block;min-height:0;width:12px;height:12px;padding:0;vertical-align:middle"></span> Off</span>
-<span><span class="slot booked" style="display:inline-block;min-height:0;width:12px;height:12px;padding:0;vertical-align:middle"></span> Booked</span>
-</div>
 <div id="artists" style="display:flex;flex-direction:column;gap:16px"></div>
-<section class="card"><h2 class="h2">Bookings this day</h2><div id="bookings"></div></section>
-<section class="card" style="gap:12px"><h2 class="h2">Email list</h2>
+</section>
+
+<section data-panel="clients" hidden style="display:flex;flex-direction:column;gap:14px">
+<div id="clientList" style="display:flex;flex-direction:column;gap:10px">
+<label class="field">Search clients<input class="input" id="q" type="search" placeholder="Name, phone or email"></label>
+<div id="clients" style="display:flex;flex-direction:column;gap:10px"></div>
+</div>
+<div id="clientDetail" hidden style="display:flex;flex-direction:column;gap:14px"></div>
+</section>
+
+<section data-panel="list" hidden class="card" style="gap:12px">
+<h2 class="h2">Email list</h2>
 <p class="muted" id="subCount">Clients who ticked "email me offers" when booking.</p>
-<a class="btn" id="subDownload" href="#" style="align-self:flex-start">Download email list (CSV)</a>
+<a class="btn" href="/api/team/subscribers.csv" style="align-self:flex-start">Download email list (CSV)</a>
 <p class="muted" style="font-size:14px">Import this file into your email tool (for example Brevo or Mailchimp). Only email people on this list, and remove anyone who unsubscribes.</p>
 </section>
-<p class="err" id="err" hidden role="alert"></p>
+
+<section data-panel="settings" hidden style="display:flex;flex-direction:column;gap:16px">
+<div class="card" style="gap:14px">
+<h2 class="h2">Email notifications</h2>
+<p class="muted">Sent to <strong id="myEmail"></strong></p>
+<label class="check"><input type="checkbox" id="nNew"><span><strong>New booking</strong><br><span class="muted" style="font-size:14px">As soon as a client pays for a booking with you.</span></span></label>
+<label class="check"><input type="checkbox" id="nDigest"><span><strong>Tomorrow's schedule</strong><br><span class="muted" style="font-size:14px">Every evening, a list of your appointments for the next day.</span></span></label>
+<label class="check"><input type="checkbox" id="nSoon"><span><strong>2-hour reminder</strong><br><span class="muted" style="font-size:14px">Before each client, with their phone number and location.</span></span></label>
+<p class="ok" id="setOk" hidden>Saved.</p>
+</div>
+<div class="card" style="gap:14px">
+<h2 class="h2">Change password</h2>
+<label class="field">Current password<input class="input" id="pwCur" type="password" autocomplete="current-password" style="max-width:320px"></label>
+<label class="field">New password (8+ characters)<input class="input" id="pwNew" type="password" autocomplete="new-password" style="max-width:320px"></label>
+<button type="button" class="btn" id="pwBtn" style="align-self:flex-start">Change password</button>
+<p class="ok" id="pwOk" hidden>Password changed.</p>
+</div>
+</section>
 </div>
 </main>
 <script src="/team.js"></script>

@@ -97,4 +97,18 @@ async function sendPolicies(phone, emailTo) {
     template: process.env.WHATSAPP_TEMPLATE_POLICIES || 'booking_policies', params: [], whatsappPdf: POLICY_FILES.all });
 }
 
-module.exports = { sendConfirmation, sendPolicies, toIntl };
+// Plain email with outbox fallback, for artist notifications and reminders.
+async function sendEmail(to, subject, text, files = []) {
+  if (!to) return;
+  try { if (!(await email(to, subject, text, files))) saveToOutbox('email', to, `${subject}\n\n${text}`, files); }
+  catch (e) { console.error('Email failed:', e.message); saveToOutbox('email-FAILED', to, `${subject}\n\n${text}`, files); }
+}
+
+// WhatsApp template with outbox fallback (template must be approved by Meta first).
+async function sendWhatsapp(phone, template, params, text) {
+  if (!phone) return;
+  try { if (!(await whatsappTemplate(phone, template, params, null))) saveToOutbox('whatsapp', phone, text, []); }
+  catch (e) { console.error(e.message); saveToOutbox('whatsapp-FAILED', phone, text, []); }
+}
+
+module.exports = { sendConfirmation, sendPolicies, sendEmail, sendWhatsapp, toIntl };

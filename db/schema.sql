@@ -53,3 +53,34 @@ CREATE INDEX IF NOT EXISTS bookings_day_idx ON bookings (day);
 -- Email marketing consent (added later; safe to run again)
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS marketing_opt_in BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS marketing_opt_in_at TIMESTAMPTZ;
+
+-- Artist logins and notification settings (added later; safe to run again)
+ALTER TABLE artists ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE artists ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE artists ADD COLUMN IF NOT EXISTS notify_new BOOLEAN NOT NULL DEFAULT true;      -- email when a booking is paid
+ALTER TABLE artists ADD COLUMN IF NOT EXISTS notify_digest BOOLEAN NOT NULL DEFAULT true;   -- evening email with tomorrow's schedule
+ALTER TABLE artists ADD COLUMN IF NOT EXISTS notify_soon BOOLEAN NOT NULL DEFAULT true;     -- email 2 hours before each appointment
+CREATE UNIQUE INDEX IF NOT EXISTS artists_email_idx ON artists (lower(email));
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  artist_id  INT NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+-- Stops the same reminder going out twice
+CREATE TABLE IF NOT EXISTS notifications_sent (
+  kind      TEXT NOT NULL,
+  ref       TEXT NOT NULL,          -- booking ref, or artist id + day for daily emails
+  recipient TEXT NOT NULL,
+  sent_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (kind, ref, recipient)
+);
+
+-- Private notes the artists keep about a client (matched by the last 9 digits of their phone number)
+CREATE TABLE IF NOT EXISTS client_notes (
+  phone_key  TEXT PRIMARY KEY,
+  note       TEXT NOT NULL DEFAULT '',
+  updated_by INT REFERENCES artists(id),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

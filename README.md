@@ -40,7 +40,6 @@ Each step says what to do on **Windows**, with the Mac command after it where it
    *Mac: `cp .env.example .env`*
 2. Open `.env` in Notepad or VS Code and change:
    - `DATABASE_URL`: put the password from step 2 in place of `CHANGE_ME`.
-   - `TEAM_PASSWORD`: the password you and Kaunda will use for the team page.
    - `STUDIO_LAT` and `STUDIO_LNG`: in Google Maps, right-click the studio on Malindi Street and click the numbers at the top of the menu to copy them. The first number is LAT and the second is LNG. Distances are measured from here, so get this right.
    - Leave `PAYMENT_MODE=mock` for now, so no real money moves.
 
@@ -60,7 +59,28 @@ Open **http://localhost:3000** in your browser. Your site's pages are:
 - `/`: home page
 - `/book`: online booking
 - `/policies`: policies and PDFs
-- `/team`: team availability. Log in with `TEAM_PASSWORD`. Mark the hours you can't work here.
+- `/team`: the artists' area (also linked as **Team login** on the home page). See step 4b to create your logins.
+
+### 4b. Create the artist logins
+Each artist gets their own login. Run this once for each of you, using the email you want notifications sent to:
+```
+npm run artist -- Mambwe your-email@gmail.com
+npm run artist -- Kaunda kaundas-email@gmail.com
+```
+It asks you to type a password (at least 8 characters). Run the same command again later to reset a forgotten password.
+
+Once logged in at `/team`, each artist can:
+- **Bookings:** see upcoming and past bookings, with who is doing each person, the client's phone (tap to WhatsApp), a map link for house calls, and the balance to collect.
+- **My availability:** mark the hours you can't work. You can see the other artist's hours, but only change your own.
+- **Clients:** search every client, see how many times they've booked and how much they've spent, their full booking history, and keep private notes (skin type, allergies, favourite looks).
+- **Email list:** download clients who opted in to offers.
+- **Settings:** choose which emails you get, and change your password.
+
+**Automatic emails:**
+- **To the artists:** a **new booking** email when a client pays, **tomorrow's schedule** every evening at `REMINDER_HOUR` (18:00 by default), and a **2-hour reminder** before each client.
+- **To clients:** a reminder email the evening before their appointment (and on WhatsApp once a `booking_reminder` template is approved, with 5 variables: name, date and time, place, balance, reference).
+
+These need the email settings in step 7. Until then, they're saved in the `outbox` folder so you can see them.
 
 **Try a test booking.** With `PAYMENT_MODE=mock`, the payment "succeeds" 3 seconds after you tap Pay. WhatsApp and email aren't connected yet, so the receipts are saved as text files in the `outbox` folder. Open them to see exactly what clients will receive.
 

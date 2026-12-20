@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "db:setup": "node db/setup.js",
-    "backup": "node db/backup.js"
+    "backup": "node db/backup.js",
+    "artist": "node db/artist.js"
   },
   "author": "",
   "license": "ISC",
